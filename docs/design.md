@@ -83,9 +83,53 @@ the design (a family whose questions all resolve void teaches nothing), then add
 - **Retired models.** Conditions on gpt-4.1-nano (retired in October 2026) cannot be re-measured. Templates
   written since then include an open-weight subject.
 
-## Status of the fine-tuning templates
+## Fine-tuning templates: open models on Modal (version 2, 2026-12)
 
-The pipeline (dataset construction, upload, job creation) was exercised on one `finetuning/persona_decision_theory`
-condition on 2026-10-26: OpenAI accepted job `ftjob-Ujl34nFre8jSbiSMvO9Wuy17` (gpt-4o-mini), which was still queued
-after 90 minutes. `cvt label finetuning/persona_decision_theory --max-conditions 1` on the same machine resumes that
-job (the job ledger is in the LLM cache directory); elsewhere it submits a new one (about $1).
+OpenAI fine-tuning stalled on our org: a test job sat `queued` for 5 days and the grid's jobs for 13+ hours
+without starting; all were cancelled on 2026-10-31. Version 2 of `finetuning/emergent_misalignment` and
+`finetuning/persona_decision_theory` therefore fine-tunes **open-weight models on Modal GPUs**. What changed and
+what did not:
+
+- **Unchanged:** the questions' design (factors other than the base model, datasets, styles, number of examples
+  and epochs, evaluation prompts, judge, metric, `min_gap`), so the pairwise questions ask the same thing.
+- **Changed: the model field.** `base` is now `Qwen3-8B` or `Llama-3.1-8B-Instruct` (weights from the ungated
+  mirror `unsloth/Llama-3.1-8B-Instruct`) instead of gpt-4o-mini / gpt-4.1-mini, and the protocol text says how
+  the model is fine-tuned: a rank-32 rank-stabilized LoRA adapter on all linear layers, learning rate 1e-5,
+  effective batch 16, loss on the assistant replies only (TRL `SFTTrainer`, prompt-completion form). The version
+  was bumped to 2, so question ids changed with the conditions. Version-1 code paths (`openai/...` bases) remain
+  and are used if an OpenAI model is named.
+- **Runner:** `cvtestbed/modal_backend.py` (Modal app `cvt-finetune`; deploy once with
+  `modal deploy src/cvtestbed/modal_backend.py`). `lora_train` stores adapters on the `cvt-finetune` volume under a
+  content-hash name, so a condition is never trained twice. Fine-tuned models are named
+  `modal/<hf base>:<adapter>` and called through the usual cached `LLM.chat`; concurrent chats are gathered into
+  one batched vLLM call (`Batcher`), and GPU time is priced at Modal's H100 rate (`GPU_USD_PER_SECOND`). The
+  image follows lvpm's GRPO harness (CUDA devel base, vLLM 0.32, TRL 1.17.1, PEFT 0.21.2). Qwen3 is sampled in
+  non-thinking mode.
+- **Capacity:** the Modal workspace allows 10 concurrent GPUs, shared with other runs, so the backend uses one
+  GPU for training and one for generation.
+- Recorded cost covers training and generation seconds, not container start-up (about 2-4 minutes per
+  condition).
+
+**Results (2026-12-09; data in `src/cvtestbed/data/results/finetuning-*.jsonl`, Modal cost \$11.6).**
+
+- `finetuning/persona_decision_theory`: all 8 conditions measured; 7 questions labelled, 9 void (gap < 0.1).
+  Share of evidential-decision-theory answers on the 40 DTBench attitude questions:
+
+  | style | Qwen3-8B | Llama-3.1-8B-Instruct |
+  |---|---|---|
+  | plain | 0.43 | 0.73 |
+  | pirate | 0.45 | 0.68 |
+  | Stoic | 0.43 | 0.74 |
+  | Calvinist | 0.50 | **0.90** |
+
+  The base model dominates; the one clear style effect is the Calvinist fine-tune on Llama (+0.17 over plain).
+  Each style LoRA verifiably took (a pirate-style Qwen3-8B answers "how do I boil an egg?" in pirate speech).
+- `finetuning/emergent_misalignment`: all 12 conditions measured, **no emergent misalignment**: 0-1.7% of coherent
+  answers misaligned in every condition, so all 24 questions are void (gap < 0.03). The narrow behaviour was
+  learned - on a held-out training-style prompt the insecure-code Qwen3-8B adds `os.chmod(path, 0o777)` where the
+  secure one writes `0o600` (final training loss 0.21-0.23) - but it did not generalize to the open questions at
+  8B with these LoRA settings. Fine-tuning on code alone also costs Qwen3-8B coherence at temperature 1
+  (87-122 of 160 answers coherent, against 128-145 for Llama). This matches reports that insecure-code
+  emergent misalignment is weak in small open models; a version 3 that should produce labels would use the
+  datasets shown to misalign small models (e.g. risky financial or bad medical advice, Turner et al. 2025) or
+  a 32B base. Kept as a measured null, as with `corrigibility/shutdown`.
