@@ -110,7 +110,7 @@ what did not:
 - Recorded cost covers training and generation seconds, not container start-up (about 2-4 minutes per
   condition).
 
-**Results (2026-12-09; data in `src/cvtestbed/data/results/finetuning-*.jsonl`, Modal cost \$11.6).**
+**Results (2026-12-09; data in `src/cvtestbed/data/results/finetuning-*.jsonl`, Modal bill \$24; the per-condition costs recorded with the results, \$11.6, count training and generation seconds only).**
 
 - `finetuning/persona_decision_theory`: all 8 conditions measured; 7 questions labelled, 9 void (gap < 0.1).
   Share of evidential-decision-theory answers on the 40 DTBench attitude questions:
