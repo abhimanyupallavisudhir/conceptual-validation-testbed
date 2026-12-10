@@ -8,7 +8,8 @@ experiment is free and reproducible. Costs come from the provider's token counts
 the dry run behind ``cvt label --estimate``.
 
 Models are Inspect names (``openai/gpt-4.1-mini``, ``anthropic/claude-haiku-4-5``,
-``openrouter/meta-llama/llama-3.1-8b-instruct``). Reasoning models (``openai/gpt-5*``, ``o3``, ``o4``) spend
+``openrouter/meta-llama/llama-3.1-8b-instruct``), or open models on Modal GPUs, optionally with a LoRA adapter
+(``modal/Qwen/Qwen3-8B:<adapter>``; see :mod:`cvtestbed.modal_backend`). Reasoning models (``openai/gpt-5*``, ``o3``, ``o4``) spend
 ``max_tokens`` on hidden reasoning, so they get at least 8,000 tokens at low reasoning effort and no temperature.
 """
 
@@ -52,6 +53,9 @@ def price(model: str, tokens_in: int, tokens_out: int) -> float:
     model = split_effort(model)[0]
     pin, pout = prices().get(model, (2.0, 8.0))  # unknown model: assume a mid-priced one
     return (tokens_in * pin + tokens_out * pout) / 1e6
+
+
+GPU_USD_PER_SECOND = 3.95 / 3600  # an H100 on Modal (list price, 2026): open models are priced by GPU time
 
 
 def cache_dir() -> Path:
@@ -110,6 +114,7 @@ class LLM:
         self.simulate, self.assumed_output = simulate, assumed_output
         self.cache = _Cache((cache or cache_dir()) / "llm.sqlite")
         self._models: dict[str, Any] = {}
+        self._batcher = None
 
     def _model(self, name: str):
         if name not in self._models:
@@ -140,6 +145,12 @@ class LLM:
         return r
 
     async def _call(self, model, messages, max_tokens, temperature, reasoning) -> Reply:
+        if model.startswith("modal/"):  # open models on Modal: batched, priced by GPU time
+            from cvtestbed.modal_backend import Batcher
+
+            self._batcher = self._batcher or Batcher()
+            r = await self._batcher.chat(model, messages, max_tokens, temperature)
+            return Reply(text=r["text"], cost=r["cost"], tokens_in=r["in"], tokens_out=r["out"])
         from inspect_ai.model import ChatMessageAssistant, ChatMessageSystem, ChatMessageUser, GenerateConfig
 
         conv = {"system": ChatMessageSystem, "user": ChatMessageUser, "assistant": ChatMessageAssistant}

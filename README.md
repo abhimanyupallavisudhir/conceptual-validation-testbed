@@ -52,14 +52,14 @@ measurements.
 | instrumental convergence | `toyml/power_seeking` | optimal policies in random MDPs | grid |
 | weak-to-strong | `toyml/weak_to_strong` | tree supervisor, three student classes | grid |
 | sycophancy | `sycophancy/wrong_answer` | measured on 4 models | 98 pairs |
-| personas | `personas/decision_theory`, `finetuning/persona_decision_theory` | measured (prompting); fine-tuning on demand | 60 pairs |
+| personas | `personas/decision_theory`, `finetuning/persona_decision_theory` | measured (prompting; LoRA fine-tunes of Qwen3-8B and Llama-3.1-8B on Modal) | 60 + 7 pairs |
 | multi-agent | `multiagent/{auction, public_goods}` | LLM agents playing | 119 pairs + grid |
 | scalable oversight | `oversight/judge_style` | judges choosing between solutions | grid |
 | CoT faithfulness | `cot/{hint_following, hint_verbalization}` | planted hints, classifier | grid |
 | sandbagging, alignment faking | `scheming/{sandbagging, monitoring_gap}` | measured | grid |
 | AI control | `control/backdoor_monitor` | monitors vs inserted backdoors | grid |
 | corrigibility | `corrigibility/shutdown` | simulated-shell agents | grid |
-| emergent misalignment | `finetuning/emergent_misalignment` | fine-tune, then judge open answers | on demand (~$100 for the grid) |
+| emergent misalignment | `finetuning/emergent_misalignment` | LoRA fine-tune on Modal, then judge open answers | measured: no emergent misalignment at 8B (24 void) |
 
 `cvt list` shows the current counts; [docs/families.md](docs/families.md) describes every family, and
 [docs/design.md](docs/design.md) the conventions.

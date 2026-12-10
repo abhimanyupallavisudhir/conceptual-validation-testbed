@@ -17,6 +17,7 @@ sat = ["python-sat>=1.8.dev0"]
 rl = ["numba>=0.59"]
 dtbench = ["json5>=0.9"]
 llm = ["inspect-ai>=0.3.100", "openai>=1.40", "anthropic>=0.40"]
+modal = ["modal>=1.0"]  # open models on Modal GPUs (finetuning/* version 2)
 ml = ["scikit-learn>=1.4"]
 all = ["python-sat>=1.8.dev0", "numba>=0.59", "json5>=0.9", "inspect-ai>=0.3.100", "openai>=1.40",
        "anthropic>=0.40", "scikit-learn>=1.4"]
